@@ -78,6 +78,8 @@ namespace MelonDsDs {
         }
 
     private:
+        // A chord must not turn into a DS press if the modifier is released first.
+        uint32_t _consumedButtons = 0;
         bool _toggleLidButton;
         bool _previousToggleLidButton;
         bool _micButton;

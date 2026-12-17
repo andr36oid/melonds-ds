@@ -65,9 +65,16 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
     ZoneScopedN(TracyFunction);
     uint32_t ndsInputBits = 0xFFF; // Input bits passed to the emulated DS
 
+    constexpr uint32_t layout = 1u << RETRO_DEVICE_ID_JOYPAD_X;
+    constexpr uint32_t blow = 1u << RETRO_DEVICE_ID_JOYPAD_B;
+    const bool modifier = (poll.JoypadButtons & (1u << RETRO_DEVICE_ID_JOYPAD_L2)) != 0;
+    const uint32_t shortcuts = modifier ? poll.JoypadButtons & (layout | blow) : 0;
+    _consumedButtons = (_consumedButtons | shortcuts) & poll.JoypadButtons;
+    const uint32_t gameButtons = poll.JoypadButtons & ~_consumedButtons;
+
     // Delicate bit manipulation; do not touch!
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_A, 0, poll.JoypadButtons);
-    ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_B, 1, poll.JoypadButtons);
+    ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_B, 1, gameButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_SELECT, 2, poll.JoypadButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_START, 3, poll.JoypadButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_RIGHT, 4, poll.JoypadButtons);
@@ -76,7 +83,7 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_DOWN, 7, poll.JoypadButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_R, 8, poll.JoypadButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_L, 9, poll.JoypadButtons);
-    ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_X, 10, poll.JoypadButtons);
+    ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_X, 10, gameButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_Y, 11, poll.JoypadButtons);
 
     // We'll send these bits to the DS in Apply() later
@@ -85,7 +92,7 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
     _joystickSpeedupCursorButton = poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_L2);
 
     _previousMicButton = _micButton;
-    _micButton = poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_L3);
+    _micButton = (poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_L3)) || (shortcuts & blow);
 
     _previousToggleLidButton = _toggleLidButton;
     if (_joystickSpeedupCursorButton){
@@ -95,7 +102,7 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
     }
 
     _previousCycleLayoutButton = _cycleLayoutButton;
-    _cycleLayoutButton = poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_R3);
+    _cycleLayoutButton = (poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_R3)) || (shortcuts & layout);
 
     _previousJoystickTouchButton = _joystickTouchButton;
     _previousJoystickRawDirection = _joystickRawDirection;
