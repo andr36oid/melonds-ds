@@ -84,6 +84,7 @@ namespace MelonDsDs {
         bool _previousToggleLidButton;
         bool _micButton;
         bool _previousMicButton;
+        bool _swapButton = false;
         bool _cycleLayoutButton;
         bool _previousCycleLayoutButton;
         bool _joystickSpeedupCursorButton;

@@ -93,6 +93,7 @@ namespace retro {
     bool set_warn_message(const char* message, unsigned duration);
     bool get_variable(struct retro_variable *variable);
     std::string_view get_variable(std::string_view key) noexcept;
+    bool save_game_layout(unsigned index);
     bool set_variable(const char* key, const char* value);
     std::optional<retro_language> get_language() noexcept;
     bool set_geometry(const retro_game_geometry& geometry) noexcept;

@@ -34,6 +34,10 @@
 #include <string/stdstring.h>
 
 #include "constants.hpp"
+#include "layout_controls.hpp"
+#ifdef __ANDROID__
+#include <dlfcn.h>
+#endif
 #include "core/core.hpp"
 #include "microphone.hpp"
 #include "info.hpp"
@@ -533,6 +537,52 @@ string_view retro::get_variable(std::string_view key) noexcept {
     // Return the environment string instead
     return var.key ? var.key : string_view();
 }
+
+namespace retro {
+#ifdef __ANDROID__
+using CreateGameOptions = bool (*)(bool);
+
+static CreateGameOptions FindGameOptionsWriter() {
+    // There is no libretro command for selecting a game override. The shipped
+    // Android RetroArch exports its Quick Menu action. Resolve it from the
+    // library that supplied the environment callback, without a new dependency.
+    Dl_info frontend{};
+    if (!dladdr(reinterpret_cast<const void*>(_environment), &frontend) || !frontend.dli_fname)
+        return nullptr;
+    const std::string_view path = frontend.dli_fname;
+    if (path.substr(path.find_last_of('/') + 1) != "libretroarch-activity.so")
+        return nullptr;
+    void* handle = dlopen(frontend.dli_fname, RTLD_NOLOAD | RTLD_NOW);
+    void* symbol = dlsym(handle ? handle : RTLD_DEFAULT, "core_options_create_override");
+    if (handle)
+        dlclose(handle);
+    Dl_info owner{};
+    if (!symbol || !dladdr(symbol, &owner) || owner.dli_fbase != frontend.dli_fbase)
+        return nullptr;
+    return reinterpret_cast<CreateGameOptions>(symbol);
+}
+#endif
+
+bool save_game_layout(unsigned index) {
+#ifdef __ANDROID__
+    using namespace MelonDsDs;
+    const auto create = FindGameOptionsWriter();
+    if (!create || !environment(RETRO_ENVIRONMENT_SET_VARIABLE, nullptr))
+        return false;
+    const string slot(get_variable(StartSlotKey));
+    const string screen(get_variable(ProminentKey));
+    if (slot.empty() || screen.empty()) return false;
+    const bool saved = PersistLayout(set_variable, [create] { return create(true); },
+                                     slot.c_str(), screen.c_str(), index);
+    // Consume only the update caused by our own writes, including a rollback.
+    (void)get_variable(StartSlotKey);
+    return saved;
+#else
+    (void)index;
+    return false;
+#endif
+}
+} // namespace retro
 
 bool retro::set_variable(const char* key, const char* value) {
     if (!key) {

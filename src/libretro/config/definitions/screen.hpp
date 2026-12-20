@@ -20,6 +20,7 @@
 #include <libretro.h>
 
 #include "../constants.hpp"
+#include "layout_controls.hpp"
 
 namespace MelonDsDs::config::definitions {
     constexpr retro_core_option_v2_definition ShowCursor {
@@ -428,6 +429,27 @@ namespace MelonDsDs::config::definitions {
         "2"
     };
 
+    constexpr retro_core_option_v2_definition StartingLayout {
+        StartSlotKey, "Starting Screen Layout", nullptr,
+        "Start at this numbered slot. R3 or L2 + X cycles and saves the slot for this game in RetroArch.",
+        nullptr, config::screen::CATEGORY,
+        {{"1"}, {"2"}, {"3"}, {"4"}, {"5"}, {"6"}, {"7"}, {"8"}, {nullptr, nullptr}}, "1"
+    };
+
+    constexpr retro_core_option_v2_definition ProminentScreen {
+        ProminentKey, "Prominent DS Screen", nullptr,
+        "Top uses the layout as configured. Bottom exchanges its two screens.",
+        nullptr, config::screen::CATEGORY,
+        {{"Top"}, {"Bottom"}, {nullptr, nullptr}}, "Top"
+    };
+
+    constexpr retro_core_option_v2_definition ScreenSwapMode {
+        SwapModeKey, "Screen Swap Mode", nullptr,
+        "Press L2 + A to swap screens until the next press, or hold the combination to swap temporarily.",
+        nullptr, config::screen::CATEGORY,
+        {{"Toggle"}, {"Hold"}, {nullptr, nullptr}}, "Toggle"
+    };
+
     constexpr retro_core_option_v2_definition ScreenLayout1 {
         config::screen::SCREEN_LAYOUT1,
         "Screen Layout #1",
@@ -677,6 +699,9 @@ namespace MelonDsDs::config::definitions {
         JoystickCursorResponse,
         JoystickCursorSpeedup,
         NumberOfScreenLayouts,
+        StartingLayout,
+        ProminentScreen,
+        ScreenSwapMode,
         ScreenLayout1,
         ScreenLayout2,
         ScreenLayout3,

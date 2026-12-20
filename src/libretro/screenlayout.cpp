@@ -256,6 +256,15 @@ void MelonDsDs::ScreenLayoutData::Apply(const CoreConfig& config, const RenderSt
     SetScale(1);
 #endif
     SetLayouts(config.ScreenLayouts());
+    const auto slot = retro::get_variable(StartSlotKey);
+    const unsigned start = slot.size() == 1 && slot[0] >= '1' && slot[0] <= '8'
+                               ? static_cast<unsigned>(slot[0] - '1') : 0;
+    const bool previous = _swap.Swapped();
+    _swap.Configure(retro::get_variable(ProminentKey) == "Bottom",
+                    retro::get_variable(SwapModeKey) == "Hold");
+    const unsigned active = std::min(start, _numberOfLayouts - 1);
+    if (_layoutIndex != active || previous != _swap.Swapped()) _dirty = true;
+    _layoutIndex = active;
     HybridSmallScreenLayout(config.SmallScreenLayout());
     ScreenGap(config.ScreenGap());
     secondaryScreenScale = config.SecondaryScreenScale();
@@ -279,6 +288,10 @@ void MelonDsDs::ScreenLayoutData::Update() noexcept {
     // (except the pointer matrix, we need to compute the buffer size first)
     topScreenMatrix = GetTopScreenMatrix(resolutionScale);
     bottomScreenMatrix = GetBottomScreenMatrix(resolutionScale);
+    // The frontend rotates the complete stack. Swap both display transforms
+    // before deriving the lower screen's inverse for pointer input.
+    if (_swap.Swapped() && IsLayoutRotated())
+        std::swap(topScreenMatrix, bottomScreenMatrix);
     hybridScreenMatrix = GetHybridScreenMatrix(resolutionScale);
     hybridScreenMatrixInverse = inverse(hybridScreenMatrix);
     bottomScreenMatrixInverse = inverse(bottomScreenMatrix);

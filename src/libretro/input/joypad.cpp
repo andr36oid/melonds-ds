@@ -65,15 +65,17 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
     ZoneScopedN(TracyFunction);
     uint32_t ndsInputBits = 0xFFF; // Input bits passed to the emulated DS
 
+    constexpr uint32_t swap = 1u << RETRO_DEVICE_ID_JOYPAD_A;
     constexpr uint32_t layout = 1u << RETRO_DEVICE_ID_JOYPAD_X;
     constexpr uint32_t blow = 1u << RETRO_DEVICE_ID_JOYPAD_B;
     const bool modifier = (poll.JoypadButtons & (1u << RETRO_DEVICE_ID_JOYPAD_L2)) != 0;
-    const uint32_t shortcuts = modifier ? poll.JoypadButtons & (layout | blow) : 0;
+    const uint32_t shortcuts = modifier ? poll.JoypadButtons & (layout | blow | swap) : 0;
+    _swapButton = (shortcuts & swap) != 0;
     _consumedButtons = (_consumedButtons | shortcuts) & poll.JoypadButtons;
     const uint32_t gameButtons = poll.JoypadButtons & ~_consumedButtons;
 
     // Delicate bit manipulation; do not touch!
-    ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_A, 0, poll.JoypadButtons);
+    ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_A, 0, gameButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_B, 1, gameButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_SELECT, 2, poll.JoypadButtons);
     ADD_KEY_TO_MASK(RETRO_DEVICE_ID_JOYPAD_START, 3, poll.JoypadButtons);
@@ -143,6 +145,7 @@ void JoypadState::Apply(melonDS::NDS& nds) const noexcept {
 
 
 void JoypadState::Apply(ScreenLayoutData& layout) const noexcept {
+    layout.SwapButton(_swapButton);
     if (_cycleLayoutButton && !_previousCycleLayoutButton) {
         // If the "cycle screen layout" button was just pressed (and is not being held)...
 

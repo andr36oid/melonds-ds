@@ -32,6 +32,7 @@
 
 #include "config/constants.hpp"
 #include "environment.hpp"
+#include "layout_controls.hpp"
 #include "input/input.hpp"
 #include "buffer.hpp"
 #include "retro/scaler.hpp"
@@ -162,7 +163,15 @@ namespace MelonDsDs {
 
         unsigned LayoutIndex() const noexcept { return _layoutIndex; }
         unsigned NumberOfLayouts() const noexcept { return _numberOfLayouts; }
-        ScreenLayout Layout() const noexcept { return _layouts[_layoutIndex]; }
+        ScreenLayout Layout() const noexcept {
+            const auto layout = _layouts[_layoutIndex];
+            return _swap.Swapped() ? OtherScreen(layout) : layout;
+        }
+
+        void SwapButton(bool down) noexcept {
+            if (_swap.Poll(down)) _dirty = true;
+        }
+
         void SetLayouts(const std::array<ScreenLayout, config::screen::MAX_SCREEN_LAYOUTS>& layouts, unsigned numberOfLayouts) noexcept {
             ScreenLayout oldLayout = Layout();
 
@@ -188,10 +197,13 @@ namespace MelonDsDs {
         }
 
         void NextLayout() noexcept {
-            ScreenLayout oldLayout = Layout();
+            if (_numberOfLayouts <= 1) return;
             _layoutIndex = (_layoutIndex + 1) % _numberOfLayouts;
-
-            if (oldLayout != Layout()) _dirty = true;
+            _swap.bottom = false;
+            _swap.temporary = _swap.hold && _swap.pressed;
+            _dirty = true;
+            if (!retro::save_game_layout(_layoutIndex))
+                retro::debug("Game layout persistence unavailable, using session layout");
         }
 
         HybridSideScreenDisplay HybridSmallScreenLayout() const noexcept { return hybridSmallScreenLayout; }
@@ -274,7 +286,7 @@ namespace MelonDsDs {
         glm::mat3 GetHybridScreenMatrix(unsigned scale) const noexcept;
 
         bool _dirty;
-        unsigned resolutionScale;
+        unsigned resolutionScale = 1;
         retro::ScreenOrientation orientation;
         std::array<glm::vec2, 12> transformedScreenPoints;
 
@@ -286,16 +298,17 @@ namespace MelonDsDs {
         glm::mat3 hybridScreenMatrixInverse;
         glm::mat3 pointerMatrix;
 
-        unsigned screenGap;
+        unsigned screenGap = 0;
         unsigned secondaryScreenScale;
         float secondaryScreenScaleFactor;
 
-        HybridSideScreenDisplay hybridSmallScreenLayout;
+        HybridSideScreenDisplay hybridSmallScreenLayout{};
         unsigned hybridRatio;
 
-        unsigned _layoutIndex;
+        SwapControl _swap{};
+        unsigned _layoutIndex = 0;
         unsigned _numberOfLayouts;
-        std::array<ScreenLayout, config::screen::MAX_SCREEN_LAYOUTS> _layouts;
+        std::array<ScreenLayout, config::screen::MAX_SCREEN_LAYOUTS> _layouts{};
 
         // Offset in pixels, not bytes
         glm::uvec2 topScreenTranslation;
