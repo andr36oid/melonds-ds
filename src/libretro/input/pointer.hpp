@@ -38,12 +38,16 @@ namespace MelonDsDs {
         [[nodiscard]] retro_perf_tick_t LastPointerUpdate() const noexcept { return _lastUpdated; }
         [[nodiscard]] glm::i16vec2 RawPosition() const noexcept { return _rawPosition; }
         [[nodiscard]] bool IsTouching() const noexcept { return _touching; }
+        [[nodiscard]] glm::i16vec2 MouseMotion() const noexcept { return _mouseMotion; }
+        [[nodiscard]] bool MouseLeft() const noexcept { return _mouseLeft; }
         [[nodiscard]] bool CursorReleased() const noexcept { return _previousTouching && !_touching; }
         [[nodiscard]] bool CursorMoved() const noexcept { return _rawPosition != _previousRawPosition; }
         [[nodiscard]] bool CursorActive() const noexcept {
             return CursorMoved() || (_touching != _previousTouching);
         }
     private:
+        glm::i16vec2 _mouseMotion{0};
+        bool _mouseLeft = false;
         bool _touching;
         bool _previousTouching;
         glm::i16vec2 _rawPosition;

@@ -38,6 +38,8 @@ void PointerState::SetConfig(const CoreConfig& config) noexcept {
 void PointerState::Update(const InputPollResult& poll) noexcept {
     ZoneScopedN(TracyFunction);
 
+    _mouseMotion = poll.MouseMotion;
+    _mouseLeft = poll.MouseLeft;
     _previousTouching = _touching;
     _previousRawPosition = _rawPosition;
 

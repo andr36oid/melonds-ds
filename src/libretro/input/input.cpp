@@ -116,6 +116,11 @@ void InputState::Update(const CoreConfig& config, const ScreenLayoutData& layout
     }
 
     if (_touchMode == TouchMode::Pointer || _touchMode == TouchMode::Auto) {
+        // Android RetroArch captures joyMouse as a relative mouse. Its button
+        // and movement never populate RETRO_DEVICE_POINTER.
+        pollResult.MouseMotion.x = retro::input_state(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_X);
+        pollResult.MouseMotion.y = retro::input_state(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_Y);
+        pollResult.MouseLeft = retro::input_state(0, RETRO_DEVICE_MOUSE, 0, RETRO_DEVICE_ID_MOUSE_LEFT);
         pollResult.PointerPressed = retro::input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_PRESSED);
         pollResult.PointerPosition.x = retro::input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_X);
         pollResult.PointerPosition.y = retro::input_state(0, RETRO_DEVICE_POINTER, 0, RETRO_DEVICE_ID_POINTER_Y);

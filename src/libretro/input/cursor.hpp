@@ -53,6 +53,9 @@ namespace MelonDsDs {
     private:
         [[nodiscard]] bool IsCursorInputInBounds() const noexcept;
         [[nodiscard]] glm::uvec2 ConsoleTouchPosition(const ScreenLayoutData& layout) const noexcept;
+        glm::ivec2 _mousePosition{128, 96};
+        bool _mouseActive = false;
+        bool _mousePressed = false;
         bool _cursorSettingsDirty = true;
         CursorMode _cursorMode;
         TouchMode _touchMode;

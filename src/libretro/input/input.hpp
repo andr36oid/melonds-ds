@@ -51,6 +51,8 @@ namespace MelonDsDs {
         i16vec2 AnalogCursorDirection;
         i16vec2 PointerPosition;
         bool PointerPressed;
+        i16vec2 MouseMotion{0};
+        bool MouseLeft = false;
         retro_perf_tick_t Timestamp;
     };
 

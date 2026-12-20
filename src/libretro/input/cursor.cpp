@@ -160,7 +160,24 @@ void CursorState::Update(const CoreConfig& config, const ScreenLayoutData& layou
         }
     }
 
-    _consoleTouchPosition = ConsoleTouchPosition(layout);
+    // Keep relative input in touch-panel coordinates, including when the
+    // bottom screen is enlarged. A real touchscreen retains priority.
+    const bool wasPressed = _mousePressed;
+    const bool available = _touchMode != TouchMode::Joystick &&
+                           !pointer.IsTouching() && layout.Layout() != ScreenLayout::TopOnly;
+    _mousePressed = available && pointer.MouseLeft();
+    if (!available) {
+        _mouseActive = false;
+    } else if (_mousePressed || pointer.MouseMotion() != i16vec2(0)) {
+        const vec2 motion = glm::rotate(vec2(pointer.MouseMotion()), GetOrientationAngle(layout.EffectiveOrientation()));
+        _mousePosition = clamp(_mousePosition + ivec2(glm::round(motion)), ivec2(0), NDS_SCREEN_SIZE<int> - 1);
+        _mouseActive = true;
+        ResetCursorTimeout();
+    } else if (_touchMode == TouchMode::Auto && (joypad.CursorActive() || joypad.IsTouching())) {
+        _mouseActive = false;
+    }
+    if (wasPressed && !_mousePressed) _isTouchReleased = true;
+    _consoleTouchPosition = _mouseActive ? uvec2(_mousePosition) : ConsoleTouchPosition(layout);
 
     if (_cursorMode == CursorMode::Timeout && _cursorTimeout > 0) {
         _cursorTimeout--;
@@ -210,6 +227,7 @@ uvec2 CursorState::ConsoleTouchPosition(const ScreenLayoutData& layout) const no
 }
 
 ivec2 CursorState::TouchPosition() const noexcept {
+    if (_mouseActive) return _mousePosition;
     if (_touchMode == TouchMode::Joystick) {
         // If we're using joystick mode, ignore the pointer entirely
         return _joystickCursorPosition;
@@ -239,6 +257,7 @@ ivec2 CursorState::TouchPosition() const noexcept {
 }
 
 bool CursorState::IsTouching() const noexcept {
+    if (_mouseActive) return _mousePressed;
     switch (_touchMode) {
         case TouchMode::Joystick:
             return _joypadCursorTouching;
@@ -268,7 +287,7 @@ bool CursorState::CursorVisible() const noexcept {
             break;
     }
 
-    return modeAllowsCursor && IsCursorInputInBounds();
+    return modeAllowsCursor && (_mouseActive || IsCursorInputInBounds());
 }
 
 bool CursorState::IsCursorInputInBounds() const noexcept {
