@@ -93,8 +93,13 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
 
     _joystickSpeedupCursorButton = poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_L2);
 
+    // L3 + R3 is the system joyMouse switch. Wait for a solo R3
+    // release so neither order of the chord saves a different layout.
+    const bool l3 = poll.JoypadButtons & (1u << RETRO_DEVICE_ID_JOYPAD_L3);
+    const bool r3 = poll.JoypadButtons & (1u << RETRO_DEVICE_ID_JOYPAD_R3);
+    _stickChord = (l3 && r3) || (_stickChord && (l3 || r3));
     _previousMicButton = _micButton;
-    _micButton = (poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_L3)) || (shortcuts & blow);
+    _micButton = (l3 && !_stickChord) || (shortcuts & blow);
 
     _previousToggleLidButton = _toggleLidButton;
     if (_joystickSpeedupCursorButton){
@@ -103,8 +108,10 @@ void JoypadState::Update(const InputPollResult& poll) noexcept {
         _toggleLidButton = false;
     }
 
-    _previousCycleLayoutButton = _cycleLayoutButton;
-    _cycleLayoutButton = (poll.JoypadButtons & (1 << RETRO_DEVICE_ID_JOYPAD_R3)) || (shortcuts & layout);
+    const bool shortcut = shortcuts & layout;
+    _cycleLayoutPressed = (shortcut && !_layoutShortcut) || (_r3Pending && !r3);
+    _layoutShortcut = shortcut;
+    _r3Pending = r3 && !_stickChord;
 
     _previousJoystickTouchButton = _joystickTouchButton;
     _previousJoystickRawDirection = _joystickRawDirection;
@@ -146,8 +153,7 @@ void JoypadState::Apply(melonDS::NDS& nds) const noexcept {
 
 void JoypadState::Apply(ScreenLayoutData& layout) const noexcept {
     layout.SwapButton(_swapButton);
-    if (_cycleLayoutButton && !_previousCycleLayoutButton) {
-        // If the "cycle screen layout" button was just pressed (and is not being held)...
+    if (CycleLayoutPressed()) {
 
         layout.NextLayout(); // ...update the screen layout to the next in the sequence.
         retro::debug("Switched to screen layout {} of {} ({})", layout.LayoutIndex() + 1, layout.NumberOfLayouts(), layout.Layout());

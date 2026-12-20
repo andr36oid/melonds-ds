@@ -55,7 +55,7 @@ namespace MelonDsDs {
         }
 
         [[nodiscard]] retro_perf_tick_t LastPointerUpdate() const noexcept { return _lastPointerUpdate; }
-        [[nodiscard]] bool CycleLayoutPressed() const noexcept { return _cycleLayoutButton && !_previousCycleLayoutButton; }
+        [[nodiscard]] bool CycleLayoutPressed() const noexcept { return _cycleLayoutPressed; }
         [[nodiscard]] bool MicButtonDown() const noexcept { return _micButton; }
         [[nodiscard]] bool MicButtonPressed() const noexcept { return _micButton && !_previousMicButton; }
         [[nodiscard]] bool MicButtonReleased() const noexcept { return !_micButton && _previousMicButton; }
@@ -85,8 +85,10 @@ namespace MelonDsDs {
         bool _micButton;
         bool _previousMicButton;
         bool _swapButton = false;
-        bool _cycleLayoutButton;
-        bool _previousCycleLayoutButton;
+        bool _stickChord = false;
+        bool _r3Pending = false;
+        bool _layoutShortcut = false;
+        bool _cycleLayoutPressed = false;
         bool _joystickSpeedupCursorButton;
         bool _joystickTouchButton;
         bool _previousJoystickTouchButton;
